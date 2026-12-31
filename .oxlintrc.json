@@ -1,0 +1,37 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  },
+  "overrides": [
+    {
+      "files": ["src/core/*.ts", "src/core/pgn/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": ["react", "react/*", "react-dom", "react-dom/*", "../**"] }
+        ]
+      }
+    },
+    {
+      "files": ["src/core/import/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": ["react", "react/*", "react-dom", "react-dom/*", "../../**"] }
+        ]
+      }
+    },
+    {
+      "files": ["src/core/graph/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          { "patterns": ["react", "react/*", "react-dom", "react-dom/*", "../../**", "../import/**", "../pgn/**"] }
+        ]
+      }
+    }
+  ]
+}
