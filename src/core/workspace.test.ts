@@ -8,6 +8,10 @@ import {
   leaves,
   movesFrom,
   positionKeyFromFen,
+  removeExampleFile,
+  removeRepertoire,
+  removeRepertoireFile,
+  restoreWorkspace,
   saveRepertoire,
   validateFen,
   type ImportIssue,
@@ -278,5 +282,34 @@ describe('import problems', () => {
   it('reports files without games and games without moves', () => {
     expect(importWithIssues(' \n').issues).toMatchObject([{ severity: 'error', kind: 'no-games' }])
     expect(importWithIssues('[Event "A"]\n\n*').issues).toMatchObject([{ kind: 'no-moves', game: 1 }])
+  })
+})
+
+describe('removing and restoring', () => {
+  it('removes files and repertoires with everything derived from them', () => {
+    let workspace = load(['a', '1. e4'], ['b', '1. d4'], ['a', '1. c4', BLACK])
+    workspace = removeRepertoireFile(workspace, { fileId: 'a', repertoireId: WHITE.id })
+    expect(sans(workspace.graph.edges)).toEqual(['d4', 'c4'])
+    workspace = removeRepertoire(workspace, BLACK.id)
+    expect(sans(workspace.graph.edges)).toEqual(['d4'])
+    expect([...workspace.repertoires.keys()]).toEqual([WHITE.id])
+
+    workspace = importExampleFile(workspace, { pgn: '1. e4 *', fileId: 'g' }).workspace
+    expect(examplesAt(removeExampleFile(workspace, 'g'), INITIAL_KEY)).toEqual([])
+  })
+
+  it('restores the same workspace from the saved text', () => {
+    const before = importExampleFile(load(['a', '1. e4 e5'], ['b', '1. d4', BLACK]), { pgn: '1. e4 *', fileId: 'g' })
+      .workspace
+    expect(restoreWorkspace({ ...before, repertoires: before.repertoires.values() })).toEqual(before)
+  })
+
+  it('keeps a saved file that has no playable moves', () => {
+    const { repertoireFiles } = restoreWorkspace({
+      repertoires: [WHITE],
+      repertoireFiles: [{ pgn: 'nonsense', fileId: 'a', repertoireId: WHITE.id }],
+      exampleFiles: [],
+    })
+    expect(repertoireFiles[0].issues.length).toBeGreaterThan(0)
   })
 })

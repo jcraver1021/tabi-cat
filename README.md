@@ -1,7 +1,7 @@
 # tabi-cat
 Survey your chess opening repertoire: explore positions, quiz yourself on them, and find where your preparation ends
 
-Only the import library in `src/core/` exists so far. See [PLAN.md](PLAN.md).
+The explorer works; quizzes are next. See [PLAN.md](PLAN.md).
 
 ## Develop
 
@@ -14,7 +14,19 @@ npm test
 npm run build
 ```
 
-## Import your PGNs
+## Use
+
+Run `npm run dev` and open the address it prints. Under **Files**, create a repertoire
+and add its PGN files, then add example games. Everything stays in your browser; keep
+the original PGNs as your backup.
+
+The frontier lists where preparation stops:
+
+- **Holes:** the opponent moved and you have no reply
+- **Ends:** your last prepared move
+- **Missing:** opponent moves from the example games that you have not covered
+
+## Check PGNs from the command line
 
 Put them in these folders, which Git ignores:
 
