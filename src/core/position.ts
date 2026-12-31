@@ -1,8 +1,9 @@
-import { Chess, type Position as ChessPosition } from 'chessops/chess'
+import { Chess, normalizeMove, type Position as ChessPosition } from 'chessops/chess'
 import { makeFen, parseFen } from 'chessops/fen'
-import type { NormalMove } from 'chessops/types'
-import { makeUci, squareFile } from 'chessops/util'
-import type { Fen, PositionKey, Side, Validated } from './types.ts'
+import { makeSanAndPlay } from 'chessops/san'
+import { isNormal, type NormalMove } from 'chessops/types'
+import { makeUci, parseUci, squareFile, squareRank } from 'chessops/util'
+import type { Fen, PlayedMove, PositionKey, Side, Validated } from './types.ts'
 
 /** Omits move counters so transpositions merge. `toSetup` keeps only legal en passant squares. */
 export function positionKey(pos: ChessPosition): PositionKey {
@@ -61,8 +62,45 @@ export function sideToMove(key: PositionKey): Side {
   return key.split(' ')[1] === 'w' ? 'white' : 'black'
 }
 
+const positionFromKey = (key: PositionKey): Chess => positionFromFen(key as string as Fen)
+
 export function hasLegalMove(key: PositionKey): boolean {
-  return positionFromFen(key as string as Fen).hasDests()
+  return positionFromKey(key).hasDests()
+}
+
+export function isCheck(key: PositionKey): boolean {
+  return positionFromKey(key).isCheck()
+}
+
+const PROMOTIONS = ['queen', 'rook', 'bishop', 'knight'] as const
+
+export function legalMoves(key: PositionKey): PlayedMove[] {
+  const pos = positionFromKey(key)
+  const moves: PlayedMove[] = []
+  for (const [from, targets] of pos.allDests()) {
+    for (const to of targets) {
+      const promotes = pos.board.pawn.has(from) && (squareRank(to) === 0 || squareRank(to) === 7)
+      for (const promotion of promotes ? PROMOTIONS : [undefined]) {
+        moves.push(playFrom(key, pos, { from, to, promotion }))
+      }
+    }
+  }
+  return moves
+}
+
+/** Undefined if the move is not legal. */
+export function playUci(key: PositionKey, uci: string): PlayedMove | undefined {
+  const pos = positionFromKey(key)
+  const move = parseUci(uci)
+  if (!move || !isNormal(move) || !pos.isLegal(move)) return undefined
+  return playFrom(key, pos, normalizeMove(pos, move) as NormalMove)
+}
+
+function playFrom(from: PositionKey, pos: Chess, move: NormalMove): PlayedMove {
+  const uci = moveToUci(pos, move)
+  const next = pos.clone()
+  const san = makeSanAndPlay(next, move)
+  return { from, to: positionKey(next), uci, san }
 }
 
 /** chessops castles as e1h1. Use e1g1, except in Chess960, where that may be a king move. */

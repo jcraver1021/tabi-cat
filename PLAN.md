@@ -54,7 +54,7 @@ interface GameInfo {
 
 interface ImportedFile { fileId: string; pgn: string; issues: ImportIssue[] }
 
-// Stored; the graph is rebuilt from these
+// Read from the stored PGN; the graph is built from these
 interface RepertoireFile extends ImportedFile {
   repertoireId: string;
   games: (GameInfo & { start: PositionKey })[];
@@ -133,7 +133,8 @@ The user can survey a subtree, a pawn structure, or a frontier set:
 - **Leaf after the opponent's move:** no reply is prepared; this is a hole.
 - **Unaccounted opponent moves:** legal moves with no edge. Remove those that
   transpose into a covered position, then rank the rest by appearance in example
-  games, and later by engine or database.
+  games, and later by engine or database. The frontier list shows only those found in
+  example games, and only where other replies are prepared.
 
 Leaves are computed after merging all files, since one file may continue where
 another stops. Each repertoire has its own.
@@ -145,13 +146,14 @@ Checkmates and stalemates are not leaves.
 - `chessops` for rules; `chessground` for the board
 - PGN reader in `src/core/pgn/`; the chessops one skips bad text silently
 - React Flow with `elkjs` for the graph
-- IndexedDB via Dexie, with JSON export for backup
+- IndexedDB via Dexie, storing only repertoires and PGN text; the rest is derived on
+  load. JSON export comes with notes (Phase 4), the first data not in the PGNs
 - Zustand for state, Vitest for tests
 - License: GPL-3.0-or-later
 
 Chess and graph logic lives in `src/core/`, in plain TypeScript with no React imports. `pgn/`
 reads text, `import/` plays it, `graph/` merges and queries it. Lint keeps `pgn/` and
-`graph/` independent of the others.
+`graph/` independent of the others. The interface is in `src/app/`.
 
 ## Phases
 

@@ -24,6 +24,15 @@ export interface ImportResult {
   issues: ImportIssue[]
 }
 
+export interface ExampleInput {
+  pgn: string
+  fileId: string
+}
+
+export interface RepertoireInput extends ExampleInput {
+  repertoireId: string
+}
+
 export function emptyWorkspace(): Workspace {
   return {
     repertoires: new Map(),
@@ -39,10 +48,20 @@ export function saveRepertoire(workspace: Workspace, repertoire: Repertoire): Wo
   return { ...workspace, repertoires: new Map(workspace.repertoires).set(repertoire.id, { ...repertoire }) }
 }
 
+/** Also removes its files. */
+export function removeRepertoire(workspace: Workspace, repertoireId: string): Workspace {
+  const repertoires = new Map(workspace.repertoires)
+  repertoires.delete(repertoireId)
+  return withRepertoireFiles(
+    { ...workspace, repertoires },
+    workspace.repertoireFiles.filter((f) => f.repertoireId !== repertoireId),
+  )
+}
+
 /** Replaces any earlier import with the same file and repertoire IDs. Throws if the repertoire is not saved. */
 export function importRepertoireFile(
   workspace: Workspace,
-  input: { pgn: string; fileId: string; repertoireId: string },
+  input: RepertoireInput,
 ): ImportResult {
   const { repertoireId } = input
   if (!workspace.repertoires.has(repertoireId)) throw new Error(`Unknown repertoire "${repertoireId}"`)
@@ -53,19 +72,56 @@ export function importRepertoireFile(
     file,
     (f) => f.fileId === file.fileId && f.repertoireId === repertoireId,
   )
-  return { workspace: { ...workspace, repertoireFiles, graph: buildGraph(repertoireFiles) }, issues: file.issues }
+  return { workspace: withRepertoireFiles(workspace, repertoireFiles), issues: file.issues }
+}
+
+export function removeRepertoireFile(
+  workspace: Workspace,
+  { fileId, repertoireId }: { fileId: string; repertoireId: string },
+): Workspace {
+  return withRepertoireFiles(
+    workspace,
+    workspace.repertoireFiles.filter((f) => f.fileId !== fileId || f.repertoireId !== repertoireId),
+  )
 }
 
 /** Replaces any earlier import with the same file ID. */
-export function importExampleFile(workspace: Workspace, input: { pgn: string; fileId: string }): ImportResult {
+export function importExampleFile(workspace: Workspace, input: ExampleInput): ImportResult {
   const file = parseExampleFile(input)
   if (!file.games.some((g) => g.moves.length)) return { workspace, issues: file.issues }
   const exampleFiles = replaceOrAdd(workspace.exampleFiles, file, (f) => f.fileId === file.fileId)
-  return { workspace: { ...workspace, exampleFiles, exampleIndex: indexExamples(exampleFiles) }, issues: file.issues }
+  return { workspace: withExampleFiles(workspace, exampleFiles), issues: file.issues }
+}
+
+export function removeExampleFile(workspace: Workspace, fileId: string): Workspace {
+  return withExampleFiles(
+    workspace,
+    workspace.exampleFiles.filter((f) => f.fileId !== fileId),
+  )
+}
+
+/** Imports saved files, keeping any that no longer have playable moves so their issues stay visible. */
+export function restoreWorkspace(saved: {
+  repertoires: Iterable<Repertoire>
+  repertoireFiles: readonly RepertoireInput[]
+  exampleFiles: readonly ExampleInput[]
+}): Workspace {
+  let workspace = emptyWorkspace()
+  for (const repertoire of saved.repertoires) workspace = saveRepertoire(workspace, repertoire)
+  workspace = withRepertoireFiles(workspace, saved.repertoireFiles.map(parseRepertoireFile))
+  return withExampleFiles(workspace, saved.exampleFiles.map(parseExampleFile))
 }
 
 export function examplesAt(workspace: Workspace, key: PositionKey): readonly ExampleMatch[] {
   return workspace.exampleIndex.get(key) ?? []
+}
+
+function withRepertoireFiles(workspace: Workspace, repertoireFiles: readonly RepertoireFile[]): Workspace {
+  return { ...workspace, repertoireFiles, graph: buildGraph(repertoireFiles) }
+}
+
+function withExampleFiles(workspace: Workspace, exampleFiles: readonly ExampleFile[]): Workspace {
+  return { ...workspace, exampleFiles, exampleIndex: indexExamples(exampleFiles) }
 }
 
 function replaceOrAdd<T>(items: readonly T[], item: T, isSame: (other: T) => boolean): T[] {

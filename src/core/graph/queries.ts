@@ -35,6 +35,20 @@ export function transpositions(graph: RepertoireGraph, repertoire?: Repertoire):
   return found
 }
 
+/**
+ * - `hole`: the opponent moved and no reply is prepared
+ * - `end`: preparation stops after the player's move
+ * - `over`: checkmate or stalemate
+ */
+export type Coverage = 'outside' | 'prepared' | 'hole' | 'end' | 'over'
+
+export function coverage(graph: RepertoireGraph, key: PositionKey, repertoire: Repertoire): Coverage {
+  if (movesFrom(graph, key, repertoire).length) return 'prepared'
+  if (!graph.roots.get(key)?.has(repertoire.id) && !movesInto(graph, key, repertoire).length) return 'outside'
+  if (!hasLegalMove(key)) return 'over'
+  return sideToMove(key) === repertoire.side ? 'hole' : 'end'
+}
+
 export interface Leaves {
   afterMyMove: PositionKey[]
   afterOpponentMove: PositionKey[]
@@ -44,11 +58,39 @@ export interface Leaves {
 export function leaves(graph: RepertoireGraph, repertoire: Repertoire): Leaves {
   const found: Leaves = { afterMyMove: [], afterOpponentMove: [] }
   for (const key of graph.incoming.keys()) {
-    if (!movesInto(graph, key, repertoire).length || movesFrom(graph, key, repertoire).length) continue
-    if (!hasLegalMove(key)) continue
-    found[sideToMove(key) === repertoire.side ? 'afterOpponentMove' : 'afterMyMove'].push(key)
+    const status = coverage(graph, key, repertoire)
+    if (status === 'end') found.afterMyMove.push(key)
+    if (status === 'hole') found.afterOpponentMove.push(key)
   }
   return found
+}
+
+/** The last move of a shortest line to each position; undefined at starting positions. */
+export type ShortestLines = ReadonlyMap<PositionKey, MoveEdge | undefined>
+
+/** Lines begin at the initial position where possible. */
+export function shortestLines(graph: RepertoireGraph, repertoire: Repertoire): ShortestLines {
+  const last = new Map<PositionKey, MoveEdge | undefined>()
+  for (const [root, repertoires] of graph.roots) {
+    if (last.has(root) || !repertoires.has(repertoire.id)) continue
+    last.set(root, undefined)
+    // Grows during the loop.
+    const queue = [root]
+    for (const key of queue) {
+      for (const edge of movesFrom(graph, key, repertoire)) {
+        if (last.has(edge.to)) continue
+        last.set(edge.to, edge)
+        queue.push(edge.to)
+      }
+    }
+  }
+  return last
+}
+
+export function lineTo(lines: ShortestLines, key: PositionKey): MoveEdge[] {
+  const line: MoveEdge[] = []
+  for (let edge = lines.get(key); edge; edge = lines.get(edge.from)) line.push(edge)
+  return line.reverse()
 }
 
 /** Moves that close a cycle. Which one is marked depends on root order. */

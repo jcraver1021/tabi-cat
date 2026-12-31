@@ -1,12 +1,15 @@
 import { expect, it } from 'vitest'
 import {
   backEdges,
+  coverage,
   INITIAL_KEY,
   leaves,
+  lineTo,
   movesFrom,
   movesInto,
   opponentResponses,
   reachableFrom,
+  shortestLines,
   transpositions,
 } from '../index.ts'
 import { after, BLACK, load, sans, WHITE } from '../testHelpers.ts'
@@ -71,4 +74,26 @@ it('limits every query to one repertoire when asked', () => {
   expect(transpositions(graph, WHITE)).toEqual([])
   expect(reachableFrom(graph, INITIAL_KEY).size).toBe(6)
   expect(reachableFrom(graph, INITIAL_KEY, WHITE).size).toBe(4)
+})
+
+it('describes the coverage of a position', () => {
+  const { graph } = load(['a', '1. e4 e5 (1... c5) 2. Nf3'], ['b', '1. f3 e5 2. g4 Qh4#'])
+  const at = (line: string) => coverage(graph, after(line), WHITE)
+  expect(at('1. e4')).toBe('prepared')
+  expect(at('1. e4 c5')).toBe('hole')
+  expect(at('1. e4 e5 2. Nf3')).toBe('end')
+  expect(at('1. f3 e5 2. g4 Qh4#')).toBe('over')
+  expect(at('1. d4')).toBe('outside')
+  expect(coverage(graph, INITIAL_KEY, BLACK)).toBe('outside')
+})
+
+it('finds the shortest line to a position', () => {
+  const { graph } = load(
+    ['a', '[FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]\n\n1... e5 2. Nf3 *'],
+    ['b', '1. Nf3 Nf6 2. Ng1 Ng8 3. e4 e5'],
+  )
+  const lines = shortestLines(graph, WHITE)
+  expect(sans(lineTo(lines, after('1. e4 e5 2. Nf3')))).toEqual(['e4', 'e5', 'Nf3'])
+  expect(lineTo(lines, INITIAL_KEY)).toEqual([])
+  expect(shortestLines(graph, BLACK).size).toBe(0)
 })
