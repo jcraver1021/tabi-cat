@@ -19,7 +19,7 @@ export function Files() {
   const repertoires = [...workspace.repertoires.values()];
 
   return (
-    <main className="files">
+    <main className="page">
       {reports.length > 0 && (
         <section role="status">
           <h2>Last import</h2>

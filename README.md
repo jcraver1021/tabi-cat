@@ -3,7 +3,7 @@
 Survey your chess opening repertoire: explore positions, quiz yourself on them, and find where your
 preparation ends
 
-The explorer works; quizzes are next. See [PLAN.md](PLAN.md).
+You can explore and take surveys; notes are next.
 
 ## Develop
 
@@ -29,6 +29,10 @@ The frontier lists where preparation stops:
 - **Holes:** the opponent moved and you have no reply
 - **Ends:** your last prepared move
 - **Missing:** opponent moves from the example games that you have not covered
+
+**Survey** quizzes you on positions from the frontier. Choose which ones, how many, and whether the
+board is visible, uncolored or hidden. Answers are graded with the definitions shown under each
+question. Results are not saved.
 
 ## Check PGNs from the command line
 

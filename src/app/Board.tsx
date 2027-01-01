@@ -10,12 +10,10 @@ import {
   type PositionKey,
   type Side,
 } from '../core/index.ts';
+import {moveSquares} from './format.ts';
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
-
-const squares = (uci: string) =>
-  [uci.slice(0, 2), uci.slice(2, 4)] as [Key, Key];
 
 interface Props {
   position: PositionKey;
@@ -47,7 +45,7 @@ export function Board({
   useEffect(() => {
     const dests = new Map<Key, Key[]>();
     for (const {uci} of moves) {
-      const [from, to] = squares(uci);
+      const [from, to] = moveSquares(uci);
       dests.set(from, [...(dests.get(from) ?? []), to]);
     }
     const turn = sideToMove(position);
@@ -56,7 +54,7 @@ export function Board({
       orientation,
       turnColor: turn,
       check: isCheck(position),
-      lastMove: lastMove && squares(lastMove.uci),
+      lastMove: lastMove && moveSquares(lastMove.uci),
       movable: {
         free: false,
         color: turn,
@@ -73,7 +71,7 @@ export function Board({
       premovable: {enabled: false},
       drawable: {
         autoShapes: arrows.map(({uci}) => {
-          const [orig, dest] = squares(uci);
+          const [orig, dest] = moveSquares(uci);
           return {orig, dest, brush: 'green'};
         }),
       },

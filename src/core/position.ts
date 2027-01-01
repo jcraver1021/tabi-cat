@@ -66,7 +66,7 @@ export function sideToMove(key: PositionKey): Side {
   return key.split(' ')[1] === 'w' ? 'white' : 'black';
 }
 
-const positionFromKey = (key: PositionKey): Chess =>
+export const positionFromKey = (key: PositionKey): Chess =>
   positionFromFen(key as string as Fen);
 
 export function hasLegalMove(key: PositionKey): boolean {
