@@ -74,6 +74,9 @@ header {
   align-items: center;
   gap: 0.4rem;
 }
+.hint {
+  padding: 0.5rem 1rem;
+}
 .help,
 .count,
 summary {

@@ -20,7 +20,7 @@ positions are found. Memorizing moves is a stretch goal.
 2. **Position key = the first four FEN fields:** pieces, side to move, castling, en passant. Include
    the en passant square only when a capture is legal, or some transpositions will not merge.
 3. **Each repertoire has a side.** PGN does not record whose repertoire it is, so ask for White or
-   Black on import.
+   Black on import. A Lichess study made from Black's side sets Black on the first import.
 4. **Example games are a separate type.** They overlay the graph and never add repertoire edges.
 5. **Imported and authored data stay separate.** Re-importing a PGN replaces that file's moves
    without touching notes.

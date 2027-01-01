@@ -63,6 +63,26 @@ export function saveRepertoire(
   };
 }
 
+/**
+ * Whether a White repertoire's files were all made from Black's side, going by
+ * the Orientation header in Lichess studies. The reverse is not checked, since
+ * studies start out oriented to White.
+ */
+export function looksBlack(
+  {repertoireFiles}: Workspace,
+  {id, side}: Repertoire
+): boolean {
+  const orientations = repertoireFiles
+    .filter(f => f.repertoireId === id)
+    .flatMap(f => f.games.map(g => g.headers.Orientation?.toLowerCase()))
+    .filter(Boolean);
+  return (
+    side === 'white' &&
+    orientations.length > 0 &&
+    orientations.every(o => o === 'black')
+  );
+}
+
 /** Also removes its files. */
 export function removeRepertoire(
   workspace: Workspace,

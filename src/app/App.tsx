@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {movesFrom, type Repertoire} from '../core/index.ts';
+import {looksBlack, movesFrom, type Repertoire} from '../core/index.ts';
 import {Board} from './Board.tsx';
 import {CurrentLine} from './CurrentLine.tsx';
 import {ExampleGames} from './ExampleGames.tsx';
@@ -10,7 +10,8 @@ import {currentKey, currentRepertoire, useApp} from './store.ts';
 import './app.css';
 
 export function App() {
-  const {loading, error, workspace, selectRepertoire, load} = useApp();
+  const {loading, error, workspace, selectRepertoire, saveRepertoire, load} =
+    useApp();
   const repertoire = useApp(currentRepertoire);
   const [showFiles, setShowFiles] = useState(false);
 
@@ -51,6 +52,17 @@ export function App() {
       {error && (
         <p role="alert" className="problem">
           {error}
+        </p>
+      )}
+      {repertoire && looksBlack(workspace, repertoire) && (
+        <p role="status" className="toolbar hint">
+          This Lichess study was made from Black’s side, but the repertoire is
+          set to White.
+          <button
+            onClick={() => saveRepertoire({...repertoire, side: 'black'})}
+          >
+            Switch to Black
+          </button>
         </p>
       )}
       {files ? (
