@@ -11,7 +11,11 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "oxlint",
+    "lint": "npm run lint:ts && npm run lint:md",
+    "lint:ts": "oxlint --deny-warnings",
+    "lint:md": "markdownlint \"**/*.md\" --ignore-path .gitignore",
+    "format": "prettier --write .",
+    "check-format": "prettier --check .",
     "preview": "vite preview",
     "import:local": "node scripts/import-local.ts"
   },
@@ -29,7 +33,9 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "fake-indexeddb": "^6.2.9",
+    "markdownlint-cli": "^0.50.1",
     "oxlint": "^1.100.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

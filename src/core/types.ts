@@ -1,46 +1,46 @@
-import type { Annotations, GameInfo, PgnIssue } from './pgn/index.ts'
+import type {Annotations, GameInfo, PgnIssue} from './pgn/index.ts';
 
-export type Side = 'white' | 'black'
+export type Side = 'white' | 'black';
 
 /** Checked strings. Plain strings are rejected at compile time. */
-declare const tag: unique symbol
-type Tagged<Name extends string> = string & { readonly [tag]: Name }
+declare const tag: unique symbol;
+type Tagged<Name extends string> = string & {readonly [tag]: Name};
 
 /** Made by `validateFen`. */
-export type Fen = Tagged<'Fen'>
+export type Fen = Tagged<'Fen'>;
 
 /** First four FEN fields. Made by `positionKey`. */
-export type PositionKey = Tagged<'PositionKey'>
+export type PositionKey = Tagged<'PositionKey'>;
 
-export type Validated<T, E> = { ok: true; value: T } | { ok: false; error: E }
+export type Validated<T, E> = {ok: true; value: T} | {ok: false; error: E};
 
 export interface PlayedMove {
-  from: PositionKey
-  to: PositionKey
-  uci: string
-  san: string
+  from: PositionKey;
+  to: PositionKey;
+  uci: string;
+  san: string;
 }
 
 // Imported files
 
 export interface ImportedFile {
-  fileId: string
+  fileId: string;
   /** Kept so files can be read again when the importer changes. */
-  pgn: string
+  pgn: string;
   /** In file order. */
-  issues: ImportIssue[]
+  issues: ImportIssue[];
 }
 
 /** Errors mean moves or games were left out. */
 export interface ImportIssue extends PgnIssue {
-  kind: IssueKind
-  fileId: string
+  kind: IssueKind;
+  fileId: string;
   /** 1-based; undefined for whole-file issues. */
-  game?: number
+  game?: number;
   /** Such as "3...Nf6". */
-  move?: string
+  move?: string;
   /** Where `move` could not be played. */
-  position?: PositionKey
+  position?: PositionKey;
 }
 
 export type IssueKind =
@@ -54,60 +54,60 @@ export type IssueKind =
   | 'invalid-start' // bad FEN, missing FEN, or unsupported variant
   | 'syntax'
   | 'no-games'
-  | 'no-moves'
+  | 'no-moves';
 
 // Repertoires
 
 export interface Repertoire {
-  id: string
-  name: string
-  side: Side
+  id: string;
+  name: string;
+  side: Side;
 }
 
 /** One file's contribution to one repertoire. */
 export interface RepertoireFile extends ImportedFile {
-  repertoireId: string
-  games: RepertoireGame[]
-  moves: RepertoireMove[]
+  repertoireId: string;
+  games: RepertoireGame[];
+  moves: RepertoireMove[];
 }
 
 export interface RepertoireGame extends GameInfo {
-  start: PositionKey
+  start: PositionKey;
 }
 
 export interface RepertoireMove extends PlayedMove, Annotations {
-  game: number
+  game: number;
 }
 
 /** Unique by from + uci. */
 export interface MoveEdge extends PlayedMove {
-  sources: MoveSource[]
+  sources: MoveSource[];
 }
 
 /** One occurrence of a move. */
 export interface MoveSource extends Annotations {
-  repertoireId: string
-  fileId: string
-  game: number
+  repertoireId: string;
+  fileId: string;
+  game: number;
 }
 
 // Example games
 
 export interface ExampleFile extends ImportedFile {
-  games: ExampleGame[]
+  games: ExampleGame[];
 }
 
 export interface ExampleGame extends GameInfo {
-  id: string
-  fileId: string
+  id: string;
+  fileId: string;
   /** Main line. */
-  moves: ExampleMove[]
+  moves: ExampleMove[];
   /** Main line only. positions[i] precedes moves[i]; one longer than `moves`. */
-  positions: PositionKey[]
+  positions: PositionKey[];
 }
 
 export interface ExampleMove extends Annotations {
-  uci: string
+  uci: string;
   /** Lines that replace this move. */
-  variations: ExampleMove[][]
+  variations: ExampleMove[][];
 }

@@ -9,7 +9,9 @@
   color-scheme: light dark;
   color: light-dark(#23211e, #ece9e3);
   background: light-dark(#fff, #1c1b19);
-  font: 15px/1.45 system-ui, sans-serif;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
 }
 
 body {

@@ -1,24 +1,28 @@
 # tabi-cat
-Survey your chess opening repertoire: explore positions, quiz yourself on them, and find where your preparation ends
+
+Survey your chess opening repertoire: explore positions, quiz yourself on them, and find where your
+preparation ends
 
 The explorer works; quizzes are next. See [PLAN.md](PLAN.md).
 
 ## Develop
 
-Requires Node.js 24.
+Requires Node.js 22 or 24.
 
 ```bash
 npm install
 npm run dev
 npm test
+npm run lint
+npm run format
 npm run build
 ```
 
 ## Use
 
-Run `npm run dev` and open the address it prints. Under **Files**, create a repertoire
-and add its PGN files, then add example games. Everything stays in your browser; keep
-the original PGNs as your backup.
+Run `npm run dev` and open the address it prints. Under **Files**, create a repertoire and add its
+PGN files, then add example games. Everything stays in your browser; keep the original PGNs as your
+backup.
 
 The frontier lists where preparation stops:
 
@@ -30,7 +34,7 @@ The frontier lists where preparation stops:
 
 Put them in these folders, which Git ignores:
 
-```
+```text
 local/repertoire-white/
 local/repertoire-black/
 local/games/

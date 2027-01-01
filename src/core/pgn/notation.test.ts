@@ -1,14 +1,14 @@
-import { expect, it } from 'vitest'
-import { readNotation } from './notation.ts'
+import {expect, it} from 'vitest';
+import {readNotation} from './notation.ts';
 
 /** "$n" for symbols, "?" for unreadable words. */
 const read = (text: string) =>
-  readNotation(text).map((n) => {
-    if (n.type === 'move') return n.kind === 'unreadable' ? `?${n.san}` : n.san
-    if (n.type === 'nag') return `$${n.nag}`
-    if (n.type === 'number') return `${n.number}${n.blackToMove ? '...' : '.'}`
-    return n.type === 'result' ? `result ${n.result}` : n.type
-  })
+  readNotation(text).map(n => {
+    if (n.type === 'move') return n.kind === 'unreadable' ? `?${n.san}` : n.san;
+    if (n.type === 'nag') return `$${n.nag}`;
+    if (n.type === 'number') return `${n.number}${n.blackToMove ? '...' : '.'}`;
+    return n.type === 'result' ? `result ${n.result}` : n.type;
+  });
 
 it.each<[string, string[]]>([
   // Moves
@@ -59,5 +59,5 @@ it.each<[string, string[]]>([
   ['e4foo', ['?e4foo']],
   ['constructor', ['?constructor']],
 ])('reads %s', (text, expected) => {
-  expect(read(text)).toEqual(expected)
-})
+  expect(read(text)).toEqual(expected);
+});
