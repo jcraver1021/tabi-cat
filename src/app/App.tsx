@@ -7,22 +7,26 @@ import {Files} from './Files.tsx';
 import {Frontier} from './Frontier.tsx';
 import {PositionPanel} from './PositionPanel.tsx';
 import {currentKey, currentRepertoire, useApp} from './store.ts';
+import {Survey} from './Survey.tsx';
 import './app.css';
+
+const VIEWS = {explore: 'Explore', survey: 'Survey', files: 'Files'};
+type View = keyof typeof VIEWS;
 
 export function App() {
   const {loading, error, workspace, selectRepertoire, saveRepertoire, load} =
     useApp();
   const repertoire = useApp(currentRepertoire);
-  const [showFiles, setShowFiles] = useState(false);
+  const [view, setView] = useState<View>('explore');
 
   useEffect(() => {
-    load().then(() =>
-      setShowFiles(!useApp.getState().workspace.repertoireFiles.length)
-    );
+    load().then(() => {
+      if (!useApp.getState().workspace.repertoireFiles.length) setView('files');
+    });
   }, [load]);
 
   if (loading) return <p className="help">Loading…</p>;
-  const files = showFiles || !repertoire;
+  const shown = repertoire ? view : 'files';
   return (
     <>
       <header className="toolbar">
@@ -40,12 +44,15 @@ export function App() {
                 </option>
               ))}
             </select>
-            <button aria-pressed={!files} onClick={() => setShowFiles(false)}>
-              Explore
-            </button>
-            <button aria-pressed={files} onClick={() => setShowFiles(true)}>
-              Files
-            </button>
+            {(Object.keys(VIEWS) as View[]).map(v => (
+              <button
+                key={v}
+                aria-pressed={v === shown}
+                onClick={() => setView(v)}
+              >
+                {VIEWS[v]}
+              </button>
+            ))}
           </>
         )}
       </header>
@@ -65,11 +72,18 @@ export function App() {
           </button>
         </p>
       )}
-      {files ? (
-        <Files />
-      ) : (
+      {repertoire && shown === 'explore' && (
         <Explorer key={repertoire.id} repertoire={repertoire} />
       )}
+      {repertoire && shown === 'survey' && (
+        <Survey
+          key={repertoire.id}
+          workspace={workspace}
+          repertoire={repertoire}
+          onExplore={() => setView('explore')}
+        />
+      )}
+      {shown === 'files' && <Files />}
     </>
   );
 }

@@ -1,77 +1,11 @@
-import {useMemo, useState} from 'react';
-import {
-  cutShort,
-  examplesAt,
-  INITIAL_KEY,
-  leaves,
-  lineTo,
-  reachableFrom,
-  shortestLines,
-  unaccountedInGames,
-  type PlayedMove,
-  type PositionKey,
-  type Repertoire,
-  type Workspace,
-} from '../core/index.ts';
+import {useState} from 'react';
+import type {PositionKey, Repertoire, Workspace} from '../core/index.ts';
+import {KINDS, useEntries, type Kind} from './entries.ts';
 import {lineText} from './format.ts';
 import {Games} from './PositionPanel.tsx';
 import {useApp} from './store.ts';
 
 const PAGE = 100;
-
-const KINDS = {
-  holes: {label: 'Holes', help: 'The opponent moved and no reply is prepared.'},
-  ends: {label: 'Ends', help: 'Preparation stops after my move.'},
-  missing: {
-    label: 'Missing',
-    help: 'Opponent moves from the example games with no reply prepared.',
-  },
-};
-type Kind = keyof typeof KINDS;
-
-interface Entry {
-  /** In the repertoire; for a missing move, where it is played. */
-  from: PositionKey;
-  start: PositionKey;
-  line: PlayedMove[];
-  games: number;
-  cutShort: boolean;
-}
-
-function findEntries(
-  workspace: Workspace,
-  repertoire: Repertoire
-): Record<Kind, Entry[]> {
-  const {graph} = workspace;
-  const lines = shortestLines(graph, repertoire);
-  const problems = cutShort(workspace, repertoire);
-  const entry = (
-    from: PositionKey,
-    games: number,
-    extra: PlayedMove[] = []
-  ): Entry => {
-    const line = [...lineTo(lines, from), ...extra];
-    return {
-      from,
-      start: line[0]?.from ?? INITIAL_KEY,
-      line,
-      games,
-      cutShort: !extra.length && problems.has(from),
-    };
-  };
-  const leaf = (keys: PositionKey[]) =>
-    keys
-      .map(key => entry(key, examplesAt(workspace, key).length))
-      .sort((a, b) => b.games - a.games);
-  const {afterMyMove, afterOpponentMove} = leaves(graph, repertoire);
-  return {
-    holes: leaf(afterOpponentMove),
-    ends: leaf(afterMyMove),
-    missing: unaccountedInGames(workspace, repertoire).map(m =>
-      entry(m.from, m.games, [m])
-    ),
-  };
-}
 
 interface Props {
   workspace: Workspace;
@@ -85,18 +19,8 @@ export function Frontier({workspace, repertoire, position}: Props) {
   const [below, setBelow] = useState(false);
   const [shown, setShown] = useState(PAGE);
 
-  const all = useMemo(
-    () => findEntries(workspace, repertoire),
-    [workspace, repertoire]
-  );
-  const reachable = useMemo(
-    () =>
-      below ? reachableFrom(workspace.graph, position, repertoire) : undefined,
-    [below, workspace, position, repertoire]
-  );
-  const inScope = (k: Kind) =>
-    reachable ? all[k].filter(e => reachable.has(e.from)) : all[k];
-  const entries = inScope(kind);
+  const all = useEntries(workspace, repertoire, below ? position : undefined);
+  const entries = all[kind];
 
   return (
     <section>
@@ -111,7 +35,7 @@ export function Frontier({workspace, repertoire, position}: Props) {
               setShown(PAGE);
             }}
           >
-            {KINDS[k].label} {inScope(k).length}
+            {KINDS[k].label} {all[k].length}
           </button>
         ))}
       </div>

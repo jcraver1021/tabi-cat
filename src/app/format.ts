@@ -3,6 +3,7 @@ import {
   type ExampleGame,
   type PlayedMove,
   type PositionKey,
+  type Square,
 } from '../core/index.ts';
 
 // prettier-ignore
@@ -78,3 +79,7 @@ export function decodePgn(bytes: ArrayBuffer): string {
     return new TextDecoder('windows-1252').decode(bytes);
   }
 }
+
+/** From and to. */
+export const moveSquares = (uci: string) =>
+  [uci.slice(0, 2), uci.slice(2, 4)] as [Square, Square];
