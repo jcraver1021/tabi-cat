@@ -5,6 +5,7 @@ import {
   importExampleFile,
   importRepertoireFile,
   INITIAL_KEY,
+  looksBlack,
   removeExampleFile,
   removeRepertoire,
   removeRepertoireFile,
@@ -37,6 +38,8 @@ export interface AppState {
   ply: number;
   /** From the latest import. */
   reports: ImportReport[];
+  /** The latest import set the repertoire's side. */
+  switchedToBlack: boolean;
 
   load(): Promise<void>;
   selectRepertoire(id: string): void;
@@ -97,6 +100,7 @@ export function createAppStore(storage: Storage) {
       workspace: emptyWorkspace(),
       ...opening(emptyWorkspace()),
       reports: [],
+      switchedToBlack: false,
 
       async load() {
         try {
@@ -161,11 +165,27 @@ export function createAppStore(storage: Storage) {
           });
           workspace = result.workspace;
         }
+        // Later imports leave the side alone, in case the user chose it.
+        const repertoire =
+          repertoireId === undefined
+            ? undefined
+            : workspace.repertoires.get(repertoireId);
+        const switchedToBlack =
+          !!repertoire &&
+          !get().workspace.repertoireFiles.some(
+            f => f.repertoireId === repertoireId
+          ) &&
+          looksBlack(workspace, repertoire);
+        if (switchedToBlack)
+          workspace = saveRepertoire(workspace, {...repertoire, side: 'black'});
         set(s => ({
           workspace,
           reports,
+          switchedToBlack,
           ...(!s.line.length && opening(workspace, s.repertoireId)),
         }));
+        if (switchedToBlack)
+          await saved(storage.saveRepertoire({...repertoire, side: 'black'}));
         for (const file of kept) {
           await saved(
             repertoireId === undefined

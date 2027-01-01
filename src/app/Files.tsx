@@ -9,7 +9,13 @@ import {decodePgn} from './format.ts';
 import {useApp} from './store.ts';
 
 export function Files() {
-  const {workspace, reports, saveRepertoire, removeRepertoire} = useApp();
+  const {
+    workspace,
+    reports,
+    switchedToBlack,
+    saveRepertoire,
+    removeRepertoire,
+  } = useApp();
   const repertoires = [...workspace.repertoires.values()];
 
   return (
@@ -17,6 +23,9 @@ export function Files() {
       {reports.length > 0 && (
         <section role="status">
           <h2>Last import</h2>
+          {switchedToBlack && (
+            <p>Side set to Black, as in the Lichess study.</p>
+          )}
           <ul>
             {reports.map((r, i) => (
               <li key={i}>

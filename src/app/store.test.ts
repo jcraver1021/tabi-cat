@@ -112,3 +112,19 @@ it('says when a change could not be saved', async () => {
   await store.getState().saveRepertoire(WHITE);
   expect(store.getState().error).toContain('disk full');
 });
+
+it('takes the side from a Lichess study on the first import only', async () => {
+  const {app, name} = await open();
+  const study = {fileId: 'a', pgn: '[Orientation "black"]\n\n1. e4 c5 *'};
+  const side = () => app().workspace.repertoires.get('w')!.side;
+  await app().saveRepertoire(WHITE);
+  await app().importFiles([study], 'w');
+  expect(app().switchedToBlack).toBe(true);
+  expect(side()).toBe('black');
+  expect((await open(name)).app().workspace).toEqual(app().workspace);
+
+  await app().saveRepertoire(WHITE);
+  await app().importFiles([study], 'w');
+  expect(app().switchedToBlack).toBe(false);
+  expect(side()).toBe('white');
+});

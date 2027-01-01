@@ -6,6 +6,7 @@ import {
   importRepertoireFile,
   INITIAL_KEY,
   leaves,
+  looksBlack,
   movesFrom,
   positionKeyFromFen,
   removeExampleFile,
@@ -423,5 +424,21 @@ describe('removing and restoring', () => {
       exampleFiles: [],
     });
     expect(repertoireFiles[0].issues.length).toBeGreaterThan(0);
+  });
+});
+
+describe('looksBlack', () => {
+  const black = '[Orientation "black"]\n\n1. e4 c5 *\n\n';
+  const white = '[Orientation "white"]\n\n1. e4 c5 *\n\n';
+  const plain = '[Event "x"]\n\n1. e4 c5 *\n\n';
+
+  it.each([
+    ['every study chapter is for Black', black + black, WHITE, true],
+    ['other games do not say', black + plain, WHITE, true],
+    ['chapters differ', black + white, WHITE, false],
+    ['nothing says', plain, WHITE, false],
+    ['it is already Black', black, BLACK, false],
+  ])('when %s', (_, pgn, repertoire, expected) => {
+    expect(looksBlack(load(['a', pgn, repertoire]), repertoire)).toBe(expected);
   });
 });
