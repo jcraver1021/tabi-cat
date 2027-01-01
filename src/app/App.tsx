@@ -1,16 +1,29 @@
 import {useEffect, useState} from 'react';
-import {looksBlack, movesFrom, type Repertoire} from '../core/index.ts';
+import {
+  looksBlack,
+  movesFrom,
+  type Repertoire,
+  type StructurePattern,
+} from '../core/index.ts';
 import {Board} from './Board.tsx';
 import {CurrentLine} from './CurrentLine.tsx';
 import {ExampleGames} from './ExampleGames.tsx';
 import {Files} from './Files.tsx';
 import {Frontier} from './Frontier.tsx';
+import {NotesPage} from './NotesPage.tsx';
+import {PositionNotes} from './PositionNotes.tsx';
 import {PositionPanel} from './PositionPanel.tsx';
 import {currentKey, currentRepertoire, useApp} from './store.ts';
+import {StructureEditor} from './StructureEditor.tsx';
 import {Survey} from './Survey.tsx';
 import './app.css';
 
-const VIEWS = {explore: 'Explore', survey: 'Survey', files: 'Files'};
+const VIEWS = {
+  explore: 'Explore',
+  survey: 'Survey',
+  notes: 'Notes',
+  files: 'Files',
+};
 type View = keyof typeof VIEWS;
 
 export function App() {
@@ -26,7 +39,8 @@ export function App() {
   }, [load]);
 
   if (loading) return <p className="help">Loading…</p>;
-  const shown = repertoire ? view : 'files';
+  // Notes stay reachable, so a backup can be restored into an empty browser.
+  const shown = repertoire || view === 'notes' ? view : 'files';
   return (
     <>
       <header className="toolbar">
@@ -44,17 +58,18 @@ export function App() {
                 </option>
               ))}
             </select>
-            {(Object.keys(VIEWS) as View[]).map(v => (
-              <button
-                key={v}
-                aria-pressed={v === shown}
-                onClick={() => setView(v)}
-              >
-                {VIEWS[v]}
-              </button>
-            ))}
           </>
         )}
+        {(Object.keys(VIEWS) as View[]).map(v => (
+          <button
+            key={v}
+            aria-pressed={v === shown}
+            disabled={!repertoire && (v === 'explore' || v === 'survey')}
+            onClick={() => setView(v)}
+          >
+            {VIEWS[v]}
+          </button>
+        ))}
       </header>
       {error && (
         <p role="alert" className="problem">
@@ -83,6 +98,13 @@ export function App() {
           onExplore={() => setView('explore')}
         />
       )}
+      {shown === 'notes' && (
+        <NotesPage
+          workspace={workspace}
+          repertoire={repertoire}
+          onExplore={() => setView('explore')}
+        />
+      )}
       {shown === 'files' && <Files />}
     </>
   );
@@ -94,8 +116,19 @@ function Explorer({repertoire}: {repertoire: Repertoire}) {
   const lastMove = useApp(s => s.line[s.ply - 1]);
   const play = useApp(s => s.play);
   const [flipped, setFlipped] = useState(false);
+  const [editing, setEditing] = useState<{pattern?: StructurePattern}>();
   const other = repertoire.side === 'white' ? 'black' : 'white';
 
+  if (editing)
+    return (
+      <StructureEditor
+        workspace={workspace}
+        repertoire={repertoire}
+        position={position}
+        pattern={editing.pattern}
+        onDone={() => setEditing(undefined)}
+      />
+    );
   return (
     <main className="explorer">
       <Frontier
@@ -118,6 +151,10 @@ function Explorer({repertoire}: {repertoire: Repertoire}) {
           workspace={workspace}
           repertoire={repertoire}
           position={position}
+        />
+        <PositionNotes
+          position={position}
+          onEditStructure={pattern => setEditing({pattern})}
         />
         <ExampleGames
           key={repertoire.id}

@@ -1,6 +1,9 @@
 import {useState} from 'react';
 import {
+  commentsAt,
   createSurvey,
+  matchesPattern,
+  notesAt,
   RULES,
   type BoardMode,
   type QuestionKind,
@@ -8,7 +11,8 @@ import {
   type Workspace,
 } from '../core/index.ts';
 import {KINDS, useEntries, type Entry, type Kind} from './entries.ts';
-import {lineText} from './format.ts';
+import {commentTexts, lineText} from './format.ts';
+import {PositionNotes} from './PositionNotes.tsx';
 import {QuizBoard, type Mark} from './QuizBoard.tsx';
 import {currentKey, useApp} from './store.ts';
 import {useSurvey, type Result} from './surveyStore.ts';
@@ -36,7 +40,16 @@ export function Survey({workspace, repertoire, onExplore}: Props) {
   if (!items.length || repertoireId !== repertoire.id)
     return <Setup workspace={workspace} repertoire={repertoire} />;
   if (index >= items.length) return <Summary onExplore={explore} />;
-  return <Quiz key={index} onExplore={explore} />;
+  return items[index].question.input === 'self' ? (
+    <SelfGraded
+      key={index}
+      workspace={workspace}
+      repertoire={repertoire}
+      onExplore={explore}
+    />
+  ) : (
+    <Quiz key={index} onExplore={explore} />
+  );
 }
 
 function Setup({workspace, repertoire}: Omit<Props, 'onExplore'>) {
@@ -53,7 +66,13 @@ function Setup({workspace, repertoire}: Omit<Props, 'onExplore'>) {
     repertoire,
     below ? position : undefined
   );
-  const places = kinds.flatMap(k => entries[k]);
+  const patterns = useApp(s => s.notebook.patterns);
+  const [patternId, setPatternId] = useState('');
+  const [judgment, setJudgment] = useState(true);
+  const pattern = patterns.get(patternId);
+  const places = kinds
+    .flatMap(k => entries[k])
+    .filter(({position}) => !pattern || matchesPattern(position, pattern));
 
   return (
     <form
@@ -68,6 +87,7 @@ function Setup({workspace, repertoire}: Omit<Props, 'onExplore'>) {
             places,
             mode,
             questionsEach,
+            judgment,
             limit: limit || undefined,
           }),
         });
@@ -103,6 +123,23 @@ function Setup({workspace, repertoire}: Omit<Props, 'onExplore'>) {
           />{' '}
           Only from the position in Explore
         </label>
+        {patterns.size > 0 && (
+          <label>
+            Pawn structure{' '}
+            <select
+              value={patternId}
+              onChange={e => setPatternId(e.target.value)}
+            >
+              <option value="">Any</option>
+              {[...patterns.values()].map(({id, name}) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <p className="help">Positions chosen: {places.length}</p>
       </fieldset>
       <label>
         How many{' '}
@@ -124,6 +161,14 @@ function Setup({workspace, repertoire}: Omit<Props, 'onExplore'>) {
         </select>
       </label>
       <label>
+        <input
+          type="checkbox"
+          checked={judgment}
+          onChange={e => setJudgment(e.target.checked)}
+        />{' '}
+        Also ask about plans and active pieces, which you grade yourself
+      </label>
+      <label>
         Board{' '}
         <select
           value={mode}
@@ -137,7 +182,6 @@ function Setup({workspace, repertoire}: Omit<Props, 'onExplore'>) {
         </select>
       </label>
       <button disabled={!places.length}>Start</button>
-      {!places.length && <p className="help">No positions chosen.</p>}
     </form>
   );
 }
@@ -195,9 +239,10 @@ function Quiz({onExplore}: {onExplore: (place: Entry) => void}) {
         </p>
         <h2>{question.text}</h2>
         {rule && <p className="help">{rule}</p>}
-        {question.input === 'squares' ? (
-          !result && <p>Click the squares on the board.</p>
-        ) : (
+        {question.input === 'squares' && !result && (
+          <p>Click the squares on the board.</p>
+        )}
+        {'options' in question && (
           <div className="toolbar">
             {question.options.map(option => (
               <button
@@ -237,6 +282,99 @@ function Quiz({onExplore}: {onExplore: (place: Entry) => void}) {
   );
 }
 
+/** Shows the user's notes, then asks how they did. */
+function SelfGraded({
+  workspace,
+  repertoire,
+  onExplore,
+}: {
+  workspace: Workspace;
+  repertoire: Repertoire;
+  onExplore: (place: Entry) => void;
+}) {
+  const {items, index, orientation, mode, judge, finish} = useSurvey();
+  const notebook = useApp(s => s.notebook);
+  const [revealed, setRevealed] = useState(false);
+  const [peeked, setPeeked] = useState(false);
+  const {place, question} = items[index];
+  const {position} = place;
+  const isPlan = question.kind === 'plan';
+  const comments = commentTexts(commentsAt(workspace, position, repertoire));
+  const recorded =
+    comments.length > 0 ||
+    notesAt(notebook, position).some(n => n.kind === 'plan');
+
+  return (
+    <main className="quiz">
+      <section>
+        <QuizBoard
+          position={position}
+          orientation={orientation}
+          lastMove={place.line.at(-1)}
+          mode={revealed || peeked ? 'visible' : mode}
+          marks={new Map()}
+        />
+        <p className="line">{lineText(place.start, place.line)}</p>
+      </section>
+      <div className="question">
+        <p className="help">
+          Question {index + 1} of {items.length}
+        </p>
+        <h2>{question.text}</h2>
+        <p className="help">{RULES[question.kind].rule}</p>
+        {revealed && !isPlan && question.input === 'self' && (
+          <ul>
+            {question.evidence.map(line => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        )}
+        {revealed && isPlan && (
+          <>
+            {!recorded && (
+              <p className="end">
+                No plan is recorded here yet. Write down what you came up with.
+              </p>
+            )}
+            {comments.map(text => (
+              <p key={text} className="comment">
+                {text}
+              </p>
+            ))}
+            <PositionNotes position={position} />
+          </>
+        )}
+        <div className="toolbar">
+          {revealed ? (
+            <>
+              <button onClick={() => judge('right', peeked)}>I had it</button>
+              <button onClick={() => judge('wrong', peeked)}>
+                I missed it
+              </button>
+              <button onClick={() => judge('unscored', peeked)}>
+                Don’t score
+              </button>
+              <button onClick={() => onExplore(place)}>
+                Explore this position
+              </button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => setRevealed(true)}>
+                {isPlan ? 'Show my notes' : 'Show the evidence'}
+              </button>
+              {mode !== 'visible' && !peeked && (
+                <button onClick={() => setPeeked(true)}>Show the board</button>
+              )}
+            </>
+          )}
+          <button onClick={finish}>Finish now</button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
 function Feedback({result}: {result: Result}) {
   const {correct, missed, extra, item} = result;
   return (
@@ -254,10 +392,11 @@ function Feedback({result}: {result: Result}) {
 
 function Summary({onExplore}: {onExplore: (place: Entry) => void}) {
   const {repertoireId, orientation, mode, results, begin, clear} = useSurvey();
-  const wrong = results.filter(r => !r.correct);
+  const scored = results.filter(r => r.scored);
+  const wrong = scored.filter(r => !r.correct);
   const peeks = results.filter(r => r.peeked).length;
   const kinds = new Map<QuestionKind, Result[]>();
-  for (const result of results) {
+  for (const result of scored) {
     const {kind} = result.item.question;
     kinds.set(kind, [...(kinds.get(kind) ?? []), result]);
   }
@@ -266,8 +405,11 @@ function Summary({onExplore}: {onExplore: (place: Entry) => void}) {
     <main className="page">
       <section>
         <h2>
-          {results.length - wrong.length} of {results.length} correct
+          {scored.length - wrong.length} of {scored.length} correct
         </h2>
+        {scored.length < results.length && (
+          <p className="help">Not scored: {results.length - scored.length}</p>
+        )}
         {peeks > 0 && (
           <p className="help">Board shown before answering: {peeks}</p>
         )}
@@ -311,8 +453,9 @@ function Summary({onExplore}: {onExplore: (place: Entry) => void}) {
                 <button onClick={() => onExplore(item.place)}>Explore</button>{' '}
                 {item.question.text}{' '}
                 <span className="count">
-                  {item.question.answer.join(', ')}; you answered{' '}
-                  {response.join(', ') || 'nothing'}
+                  {item.question.input === 'self'
+                    ? lineText(item.place.start, item.place.line, 6)
+                    : `${item.question.answer.join(', ')}; you answered ${response.join(', ') || 'nothing'}`}
                 </span>
               </li>
             ))}

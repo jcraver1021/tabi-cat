@@ -64,3 +64,12 @@ it('grades answers in any order', () => {
   });
   expect(grade(question, []).correct).toBe(false);
 });
+
+it('adds judgment questions when asked', () => {
+  const options = {places, mode: 'visible', questionsEach: 9} as const;
+  const kinds = (judgment: boolean) =>
+    createSurvey({...options, judgment}).map(i => i.question.kind);
+  expect(kinds(false)).not.toContain('plan');
+  expect(kinds(true).filter(k => k === 'plan')).toHaveLength(places.length);
+  expect(kinds(true)).toContain('active-pieces');
+});

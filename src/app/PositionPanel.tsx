@@ -1,11 +1,11 @@
 import {useMemo} from 'react';
 import {
+  commentsAt,
   coverage,
   cutShort,
   examplesAt,
   missingMoves,
   movesFrom,
-  movesInto,
   sideToMove,
   type Coverage,
   type MoveEdge,
@@ -47,16 +47,7 @@ export function PositionPanel({workspace, repertoire, position}: Props) {
   const status = coverage(graph, position, repertoire);
   const myTurn = sideToMove(position) === repertoire.side;
   const moves = movesFrom(graph, position, repertoire);
-  const comments = commentTexts([
-    ...workspace.repertoireFiles
-      .filter(f => f.repertoireId === repertoire.id)
-      .flatMap(f =>
-        f.games.filter(g => g.start === position).flatMap(g => g.comments)
-      ),
-    ...movesInto(graph, position, repertoire).flatMap(e =>
-      own(e, repertoire).flatMap(s => s.comments)
-    ),
-  ]);
+  const comments = commentTexts(commentsAt(workspace, position, repertoire));
   const seen = missing.unaccounted.filter(m => m.games);
   const unseen = missing.unaccounted.filter(m => !m.games);
 
@@ -105,6 +96,13 @@ export function PositionPanel({workspace, repertoire, position}: Props) {
           <h3>Prepared by transposition</h3>
           <MoveList moves={missing.transposing} />
         </>
+      )}
+
+      {missing.leadIn && !myTurn && (
+        <p className="help">
+          Every line here starts this way, so other moves are not counted as
+          gaps.
+        </p>
       )}
 
       {missing.unaccounted.length > 0 && (

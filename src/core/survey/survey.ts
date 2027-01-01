@@ -1,5 +1,5 @@
 import type {PositionKey} from '../types.ts';
-import {questionsFor} from './questions.ts';
+import {activePieces, planQuestion, questionsFor} from './questions.ts';
 import type {BoardMode, Grade, Question, QuestionKind} from './types.ts';
 
 export interface SurveyItem<Place> {
@@ -11,6 +11,8 @@ interface SurveyOptions<Place> {
   places: readonly Place[];
   mode: BoardMode;
   questionsEach: number;
+  /** Adds a question on plans to each position, and some on piece activity. */
+  judgment?: boolean;
   /** Most positions to include. */
   limit?: number;
   /** From 0 up to 1. */
@@ -22,6 +24,7 @@ export function createSurvey<Place extends {position: PositionKey}>({
   places,
   mode,
   questionsEach,
+  judgment = false,
   limit = Infinity,
   random = Math.random,
 }: SurveyOptions<Place>): SurveyItem<Place>[] {
@@ -33,15 +36,19 @@ export function createSurvey<Place extends {position: PositionKey}>({
     .slice(0, limit)
     .flatMap(place => {
       const kinds = new Map(
-        shuffle(questionsFor(place.position, mode), random).map(q => [
-          q.kind,
-          q,
-        ])
+        shuffle(
+          [
+            ...questionsFor(place.position, mode),
+            ...(judgment ? [activePieces(place.position)] : []),
+          ],
+          random
+        ).map(q => [q.kind, q])
       );
       const chosen = [...kinds.values()]
         .sort((a, b) => timesAsked(a) - timesAsked(b))
         .slice(0, questionsEach);
       for (const q of chosen) asked.set(q.kind, timesAsked(q) + 1);
+      if (judgment) chosen.push(planQuestion());
       return chosen.map(question => ({place, question}));
     });
 }

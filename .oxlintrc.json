@@ -41,7 +41,7 @@
       }
     },
     {
-      "files": ["src/core/graph/**", "src/core/survey/**"],
+      "files": ["src/core/graph/**", "src/core/survey/**", "src/core/notes/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

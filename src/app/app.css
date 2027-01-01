@@ -24,6 +24,7 @@ ul {
 button,
 .button,
 select,
+textarea,
 input:not([type]) {
   box-sizing: border-box;
   padding: 0.25rem 0.6rem;
@@ -234,7 +235,8 @@ summary {
   gap: 1.5rem;
   padding: 1rem;
 }
-.quiz form {
+.quiz form,
+.question {
   display: grid;
   align-content: start;
   gap: 0.8rem;
@@ -293,4 +295,51 @@ summary {
 }
 .uncolored .squares button:hover:not(:disabled) {
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.squares .no-white,
+.squares .no-black,
+.squares .no-pawn {
+  display: flex;
+  justify-content: center;
+  background: rgb(210 40 30 / 18%);
+  color: #7a1712;
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+.squares .no-white::after {
+  content: 'no ♙';
+}
+.squares .no-black::after {
+  content: 'no ♟\FE0E';
+}
+.squares .no-pawn::after {
+  content: 'no ♙♟\FE0E';
+}
+
+.quiz .note-form,
+.note-form {
+  display: grid;
+  gap: 0.4rem;
+}
+.note-form textarea {
+  width: 100%;
+  resize: vertical;
+}
+.notes li {
+  padding: 0.4rem 0;
+}
+.notes button {
+  padding: 0 0.4rem;
+  font-size: 0.87rem;
+}
+.note-text {
+  margin: 0.2rem 0;
+  white-space: pre-wrap;
+}
+.plan {
+  color: var(--accent);
+}
+.warning {
+  color: var(--hole);
 }

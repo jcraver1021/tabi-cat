@@ -13,7 +13,8 @@ import {moveSquares} from './format.ts';
 const FILES = [...'abcdefgh'];
 const RANKS = [...'12345678'];
 
-export type Mark = 'chosen' | 'right' | 'missed' | 'wrong';
+export type Mark =
+  'chosen' | 'right' | 'missed' | 'wrong' | 'no-white' | 'no-black' | 'no-pawn';
 
 interface Props {
   position: PositionKey;

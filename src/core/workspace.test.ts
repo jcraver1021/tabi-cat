@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {
+  commentsAt,
   emptyWorkspace,
   examplesAt,
   importExampleFile,
@@ -441,4 +442,17 @@ describe('looksBlack', () => {
   ])('when %s', (_, pgn, repertoire, expected) => {
     expect(looksBlack(load(['a', pgn, repertoire]), repertoire)).toBe(expected);
   });
+});
+
+it('collects comments on a position from its own repertoire', () => {
+  const workspace = load(
+    ['a', '{intro} 1. e4 {mine} e5 *'],
+    ['b', '1. e4 {also mine} c5 *'],
+    ['c', '1. e4 {theirs} *', BLACK]
+  );
+  expect(commentsAt(workspace, INITIAL_KEY, WHITE)).toEqual(['intro']);
+  expect(commentsAt(workspace, after('1. e4'), WHITE)).toEqual([
+    'mine',
+    'also mine',
+  ]);
 });

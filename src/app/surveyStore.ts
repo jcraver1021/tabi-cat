@@ -13,7 +13,11 @@ export interface Result extends Grade {
   response: readonly string[];
   /** Looked at the full board first. */
   peeked: boolean;
+  /** False if the user chose not to grade it. */
+  scored: boolean;
 }
+
+export type Verdict = 'right' | 'wrong' | 'unscored';
 
 interface SurveyState {
   repertoireId?: string;
@@ -28,6 +32,8 @@ interface SurveyState {
     survey: Pick<SurveyState, 'repertoireId' | 'orientation' | 'mode' | 'items'>
   ): void;
   answer(response: readonly string[], peeked: boolean): void;
+  /** For questions the user grades. Moves on at once. */
+  judge(verdict: Verdict, peeked: boolean): void;
   next(): void;
   /** Leaves out the questions not reached. */
   finish(): void;
@@ -47,7 +53,27 @@ export const useSurvey = create<SurveyState>()(set => ({
       const item = items[index];
       if (!item || results.length > index) return {};
       const graded = grade(item.question, response);
-      return {results: [...results, {...graded, item, response, peeked}]};
+      return {
+        results: [
+          ...results,
+          {...graded, item, response, peeked, scored: true},
+        ],
+      };
+    }),
+  judge: (verdict, peeked) =>
+    set(({items, index, results}) => {
+      const item = items[index];
+      if (!item || results.length > index) return {};
+      const result: Result = {
+        correct: verdict === 'right',
+        missed: [],
+        extra: [],
+        item,
+        response: [],
+        peeked,
+        scored: verdict !== 'unscored',
+      };
+      return {results: [...results, result], index: index + 1};
     }),
   next: () => set(({results}) => ({index: results.length})),
   finish: () =>

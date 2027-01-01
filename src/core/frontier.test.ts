@@ -44,11 +44,11 @@ it('separates moves that transpose into the repertoire', () => {
   );
   expect(sans(transposing)).toEqual(['Nf6']);
   expect(sans(unaccounted)).not.toContain('Nf6');
-  expect(missingMoves(workspace, INITIAL_KEY, WHITE)).toEqual({
+  expect(missingMoves(workspace, INITIAL_KEY, WHITE)).toMatchObject({
     unaccounted: [],
     transposing: [],
   });
-  expect(missingMoves(workspace, after('1. e4'), WHITE)).toEqual({
+  expect(missingMoves(workspace, after('1. e4'), WHITE)).toMatchObject({
     unaccounted: [],
     transposing: [],
   });
@@ -80,4 +80,22 @@ it('marks where import errors cut a line short', () => {
     [after('1. e4 e5'), [{move: '2.Ke3'}]],
   ]);
   expect(cutShort(workspace, BLACK).size).toBe(0);
+});
+
+it('does not count moves before the repertoire’s subject as gaps', () => {
+  const workspace = withGames(
+    load(['a', '1. e4 c5 2. Nf3 (2. c3 d5) 2... Nc6', BLACK]),
+    '1. d4 d5 *\n\n1. e4 c5 2. Nc3 *'
+  );
+  const start = missingMoves(workspace, INITIAL_KEY, BLACK);
+  expect(start).toEqual({unaccounted: [], transposing: [], leadIn: true});
+  const sicilian = missingMoves(workspace, after('1. e4 c5'), BLACK);
+  expect(sicilian.leadIn).toBe(false);
+  expect(sicilian.unaccounted[0]).toMatchObject({san: 'Nc3', games: 1});
+  expect(sans(unaccountedInGames(workspace, BLACK))).toEqual(['Nc3']);
+});
+
+it('counts first moves as gaps once the repertoire answers more than one', () => {
+  const black = load(['a', '1. e4 c5', BLACK], ['b', '1. d4 d5', BLACK]);
+  expect(missingMoves(black, INITIAL_KEY, BLACK).unaccounted).toHaveLength(18);
 });

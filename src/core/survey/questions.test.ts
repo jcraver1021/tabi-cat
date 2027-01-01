@@ -1,5 +1,10 @@
 import {expect, it} from 'vitest';
-import {INITIAL_KEY, questionsFor, type PositionKey} from '../index.ts';
+import {
+  activePieces,
+  INITIAL_KEY,
+  questionsFor,
+  type PositionKey,
+} from '../index.ts';
 import {after, keyOf} from '../testHelpers.ts';
 
 /** Sorted answer to the question whose text contains `text`; undefined if it is not asked. */
@@ -82,5 +87,34 @@ it('never asks a question with nothing to find', () => {
   const bare = keyOf('4k3/8/8/8/8/8/8/4K3 w - -');
   expect(questionsFor(bare, 'visible').map(q => q.kind)).toEqual([
     'open-files',
+  ]);
+});
+
+const evidence = (key: PositionKey) => {
+  const question = activePieces(key);
+  return question.input === 'self' ? question.evidence : [];
+};
+
+it('ranks pieces by their share of usable squares', () => {
+  // a6 is guarded by the b7 pawn, so the bishop on f1 has four.
+  expect(evidence(after('1. e4 e5'))[0]).toBe(
+    'White: knight g1 (3 of 8), bishop f1 (4 of 13), knight b1 (2 of 8), ' +
+      'queen d1 (4 of 27), rook a1 (0 of 14), rook h1 (0 of 14), bishop c1 (0 of 13)'
+  );
+});
+
+it('marks pieces pinned to their king', () => {
+  const pinned = evidence(after('1. e4 e5 2. Nf3 d6 3. d4 Nc6 4. Bb5'))[1];
+  expect(pinned).toMatch(/knight c6 \(\d of 8, pinned\)/);
+  expect(pinned.match(/pinned/g)).toHaveLength(1);
+  // Two pieces in the way: neither is pinned.
+  const shielded = evidence(after('1. e4 e5 2. Nf3 Nc6 3. Bb5'))[1];
+  expect(shielded).not.toContain('pinned');
+});
+
+it('handles a side with no pieces', () => {
+  expect(evidence(keyOf('4k3/8/8/8/8/8/4P3/4K3 w - -'))).toEqual([
+    'White: no pieces',
+    'Black: no pieces',
   ]);
 });

@@ -6,16 +6,25 @@ import {
   importRepertoireFile,
   INITIAL_KEY,
   looksBlack,
+  makeNotebook,
   removeExampleFile,
+  removeNote,
+  removePattern,
   removeRepertoire,
   removeRepertoireFile,
   restoreWorkspace,
+  saveNote,
+  savePattern,
   saveRepertoire,
+  type Backup,
   type ExampleInput,
   type ImportIssue,
+  type Note,
+  type Notebook,
   type PlayedMove,
   type PositionKey,
   type Repertoire,
+  type StructurePattern,
   type Workspace,
 } from '../core/index.ts';
 import {openStorage, type Storage} from './storage.ts';
@@ -31,6 +40,7 @@ export interface AppState {
   /** Storage problem to show the user. */
   error?: string;
   workspace: Workspace;
+  notebook: Notebook;
   repertoireId?: string;
   start: PositionKey;
   line: readonly PlayedMove[];
@@ -51,6 +61,13 @@ export interface AppState {
     repertoireId?: string
   ): Promise<void>;
   removeFile(fileId: string, repertoireId?: string): Promise<void>;
+  saveNote(note: Note): Promise<void>;
+  removeNote(id: string): Promise<void>;
+  savePattern(pattern: StructurePattern): Promise<void>;
+  /** Also removes its notes. */
+  removePattern(id: string): Promise<void>;
+  /** Adds to what is here, replacing entries with the same ID. */
+  restoreBackup(backup: Backup): Promise<void>;
   play(move: PlayedMove): void;
   goTo(ply: number): void;
   openLine(start: PositionKey, line: readonly PlayedMove[], ply?: number): void;
@@ -98,15 +115,18 @@ export function createAppStore(storage: Storage) {
     return {
       loading: true,
       workspace: emptyWorkspace(),
+      notebook: makeNotebook(),
       ...opening(emptyWorkspace()),
       reports: [],
       switchedToBlack: false,
 
       async load() {
         try {
-          const workspace = restoreWorkspace(await storage.load());
+          const data = await storage.load();
+          const workspace = restoreWorkspace(data);
           set({
             workspace,
+            notebook: makeNotebook(data.patterns, data.notes),
             ...opening(workspace, workspace.repertoires.keys().next().value),
           });
         } catch (error) {
@@ -208,6 +228,34 @@ export function createAppStore(storage: Storage) {
           }));
           await saved(storage.removeRepertoireFile(repertoireId, fileId));
         }
+      },
+
+      async saveNote(note) {
+        set(s => ({notebook: saveNote(s.notebook, note)}));
+        await saved(storage.saveNote(note));
+        // Asks the browser not to clear notes when disk space runs low.
+        await globalThis.navigator?.storage?.persist?.();
+      },
+      async removeNote(id) {
+        set(s => ({notebook: removeNote(s.notebook, id)}));
+        await saved(storage.removeNote(id));
+      },
+      async savePattern(pattern) {
+        set(s => ({notebook: savePattern(s.notebook, pattern)}));
+        await saved(storage.savePattern(pattern));
+      },
+      async removePattern(id) {
+        set(s => ({notebook: removePattern(s.notebook, id)}));
+        await saved(storage.removePattern(id));
+      },
+      async restoreBackup(backup) {
+        try {
+          await storage.restore(backup);
+        } catch (error) {
+          set({error: `The backup was not restored: ${String(error)}`});
+          return;
+        }
+        await get().load();
       },
 
       play: move =>

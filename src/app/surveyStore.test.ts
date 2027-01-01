@@ -50,3 +50,17 @@ it('leaves out unreached questions when finished early', () => {
   expect(survey()).toMatchObject({index: 1, items: [{question}]});
   expect(survey().items).toHaveLength(1);
 });
+
+it('takes the user’s own grade and moves on', () => {
+  survey().judge('right', false);
+  survey().judge('wrong', true);
+  survey().judge('unscored', false);
+  expect(survey()).toMatchObject({
+    index: 3,
+    results: [
+      {correct: true, scored: true},
+      {correct: false, scored: true, peeked: true},
+      {correct: false, scored: false},
+    ],
+  });
+});
