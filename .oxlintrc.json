@@ -3,7 +3,7 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", {"allowConstantExport": true}]
   },
   "overrides": [
     {
@@ -11,7 +11,15 @@
       "rules": {
         "no-restricted-imports": [
           "error",
-          { "patterns": ["react", "react/*", "react-dom", "react-dom/*", "../**"] }
+          {
+            "patterns": [
+              "react",
+              "react/*",
+              "react-dom",
+              "react-dom/*",
+              "../**"
+            ]
+          }
         ]
       }
     },
@@ -20,7 +28,15 @@
       "rules": {
         "no-restricted-imports": [
           "error",
-          { "patterns": ["react", "react/*", "react-dom", "react-dom/*", "../../**"] }
+          {
+            "patterns": [
+              "react",
+              "react/*",
+              "react-dom",
+              "react-dom/*",
+              "../../**"
+            ]
+          }
         ]
       }
     },
@@ -29,7 +45,17 @@
       "rules": {
         "no-restricted-imports": [
           "error",
-          { "patterns": ["react", "react/*", "react-dom", "react-dom/*", "../../**", "../import/**", "../pgn/**"] }
+          {
+            "patterns": [
+              "react",
+              "react/*",
+              "react-dom",
+              "react-dom/*",
+              "../../**",
+              "../import/**",
+              "../pgn/**"
+            ]
+          }
         ]
       }
     }
