@@ -94,6 +94,31 @@ export function leaves(graph: RepertoireGraph, repertoire: Repertoire): Leaves {
   return found;
 }
 
+/**
+ * Positions before the repertoire first offers a choice, such as 1. e4 in a
+ * Sicilian repertoire. They only lead to its subject, so other moves there are
+ * outside it. Empty if it never offers a choice, since the subject is unclear.
+ */
+export function leadIn(
+  graph: RepertoireGraph,
+  repertoire: Repertoire
+): Set<PositionKey> {
+  const found = new Set<PositionKey>();
+  for (const [root, repertoires] of graph.roots) {
+    if (!repertoires.has(repertoire.id)) continue;
+    const path = new Set<PositionKey>();
+    let key = root;
+    let moves = movesFrom(graph, key, repertoire);
+    while (moves.length === 1 && !path.has(key)) {
+      path.add(key);
+      key = moves[0].to;
+      moves = movesFrom(graph, key, repertoire);
+    }
+    if (moves.length > 1) for (const k of path) found.add(k);
+  }
+  return found;
+}
+
 /** The last move of a shortest line to each position; undefined at starting positions. */
 export type ShortestLines = ReadonlyMap<PositionKey, MoveEdge | undefined>;
 

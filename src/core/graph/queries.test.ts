@@ -3,6 +3,7 @@ import {
   backEdges,
   coverage,
   INITIAL_KEY,
+  leadIn,
   leaves,
   lineTo,
   movesFrom,
@@ -131,4 +132,14 @@ it('finds the shortest line to a position', () => {
   ]);
   expect(lineTo(lines, INITIAL_KEY)).toEqual([]);
   expect(shortestLines(graph, BLACK).size).toBe(0);
+});
+
+it('finds the lead-in to the first choice', () => {
+  const {graph} = load(
+    ['a', '1. e4 c5 2. Nf3 (2. c3)'],
+    ['b', '1. Nf3 Nf6 2. Ng1 Ng8', BLACK]
+  );
+  expect([...leadIn(graph, WHITE)]).toEqual([INITIAL_KEY, after('1. e4')]);
+  // A loop never offers a choice.
+  expect(leadIn(graph, BLACK).size).toBe(0);
 });

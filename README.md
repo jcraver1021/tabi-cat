@@ -3,7 +3,7 @@
 Survey your chess opening repertoire: explore positions, quiz yourself on them, and find where your
 preparation ends
 
-You can explore and take surveys; notes are next.
+You can explore, write notes and take surveys; a graph view is next.
 
 ## Develop
 
@@ -21,8 +21,7 @@ npm run build
 ## Use
 
 Run `npm run dev` and open the address it prints. Under **Files**, create a repertoire and add its
-PGN files, then add example games. Everything stays in your browser; keep the original PGNs as your
-backup.
+PGN files, then add example games. Everything stays in your browser.
 
 The frontier lists where preparation stops:
 
@@ -32,7 +31,11 @@ The frontier lists where preparation stops:
 
 **Survey** quizzes you on positions from the frontier. Choose which ones, how many, and whether the
 board is visible, uncolored or hidden. Answers are graded with the definitions shown under each
-question. Results are not saved.
+question. Results are not saved. Questions about plans show your notes, and you grade yourself.
+
+**Notes** attach to one position or to a pawn structure. In Explore, choose **New structure** and
+click the pawns that matter; its notes then appear wherever those pawns do. Notes exist only in your
+browser, so save a backup from the Notes page now and then.
 
 ## Check PGNs from the command line
 

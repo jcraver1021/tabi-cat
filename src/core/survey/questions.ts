@@ -1,4 +1,10 @@
-import {attacks} from 'chessops/attacks';
+import {
+  attacks,
+  between,
+  bishopAttacks,
+  pawnAttacks,
+  rookAttacks,
+} from 'chessops/attacks';
 import type {Board} from 'chessops/board';
 import {SquareSet} from 'chessops/squareSet';
 import {FILE_NAMES, type Color, type Square} from 'chessops/types';
@@ -35,6 +41,11 @@ export const RULES: Record<QuestionKind, {title: string; rule?: string}> = {
     title: 'Pawn majorities',
     rule: 'More pawns than the opponent on files a–d (queenside) or e–h (kingside).',
   },
+  'active-pieces': {
+    title: 'Active pieces',
+    rule: 'Your judgment. The evidence counts squares each piece sees, except those held by its own side or guarded by enemy pawns, out of the most that piece can ever see.',
+  },
+  plan: {title: 'Plans', rule: 'Compare with your notes, then grade yourself.'},
 };
 
 const COLORS = ['white', 'black'] as const;
@@ -69,6 +80,77 @@ export function questionsFor(key: PositionKey, mode: BoardMode): Question[] {
     openFiles(board),
   ];
   return all.filter(q => q.answer.length);
+}
+
+const ROLES = ['queen', 'rook', 'bishop', 'knight'] as const;
+
+/** On an empty board, from the best square. */
+const MOST_SEEN = {queen: 27, rook: 14, bishop: 13, knight: 8};
+
+function pawnGuards(board: Board, color: Color): SquareSet {
+  let guarded = SquareSet.empty();
+  for (const pawn of board.pieces(color, 'pawn'))
+    guarded = guarded.union(pawnAttacks(color, pawn));
+  return guarded;
+}
+
+/** Pinned to their own king. */
+function pinnedPieces(board: Board, color: Color): SquareSet {
+  const king = board.kingOf(color);
+  let pinned = SquareSet.empty();
+  if (king === undefined) return pinned;
+  const none = SquareSet.empty();
+  const {rook, bishop, queen} = board;
+  const snipers = rookAttacks(king, none)
+    .intersect(rook.union(queen))
+    .union(bishopAttacks(king, none).intersect(bishop.union(queen)))
+    .intersect(board[opposite(color)]);
+  for (const sniper of snipers) {
+    const blockers = between(king, sniper).intersect(board.occupied);
+    if (!blockers.moreThanOne())
+      pinned = pinned.union(blockers.intersect(board[color]));
+  }
+  return pinned;
+}
+
+/** Questions the user grades. */
+export function planQuestion(): Question {
+  return {
+    kind: 'plan',
+    text: 'What are the plans for each side?',
+    input: 'self',
+    answer: [],
+    evidence: [],
+  };
+}
+
+export function activePieces(key: PositionKey): Question {
+  const {board} = positionFromKey(key);
+  const evidence = COLORS.map(color => {
+    const unusable = board[color].union(pawnGuards(board, opposite(color)));
+    const pinned = pinnedPieces(board, color);
+    const pieces = ROLES.flatMap(role =>
+      Array.from(board.pieces(color, role), square => {
+        const usable = attacks({color, role}, square, board.occupied)
+          .diff(unusable)
+          .size();
+        const pin = pinned.has(square) ? ', pinned' : '';
+        return {
+          share: usable / MOST_SEEN[role],
+          text: `${role} ${makeSquare(square)} (${usable} of ${MOST_SEEN[role]}${pin})`,
+        };
+      })
+    );
+    const ranked = pieces.sort((a, b) => b.share - a.share).map(p => p.text);
+    return `${NAMES[color]}: ${ranked.join(', ') || 'no pieces'}`;
+  });
+  return {
+    kind: 'active-pieces',
+    text: 'Which pieces are the most active on each side?',
+    input: 'self',
+    answer: [],
+    evidence,
+  };
 }
 
 function squares(

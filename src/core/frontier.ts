@@ -1,6 +1,6 @@
 /** Where a repertoire stops, compared with the example games. */
 
-import {coverage, movesFrom} from './graph/queries.ts';
+import {coverage, leadIn, movesFrom} from './graph/queries.ts';
 import {legalMoves, playUci, sideToMove} from './position.ts';
 import type {
   ImportIssue,
@@ -20,6 +20,8 @@ export interface MissingMoves {
   unaccounted: UnaccountedMove[];
   /** Not in the repertoire here, but the resulting position is. */
   transposing: PlayedMove[];
+  /** Before the repertoire's subject begins, so nothing counts as unaccounted. */
+  leadIn: boolean;
 }
 
 /** Legal opponent moves with no edge. Empty on the player's own turn and outside the repertoire. */
@@ -29,7 +31,11 @@ export function missingMoves(
   repertoire: Repertoire
 ): MissingMoves {
   const {graph} = workspace;
-  const found: MissingMoves = {unaccounted: [], transposing: []};
+  const found: MissingMoves = {
+    unaccounted: [],
+    transposing: [],
+    leadIn: leadIn(graph, repertoire).has(key),
+  };
   if (
     sideToMove(key) === repertoire.side ||
     coverage(graph, key, repertoire) === 'outside'
@@ -40,7 +46,7 @@ export function missingMoves(
     if (prepared.has(move.uci)) continue;
     if (coverage(graph, move.to, repertoire) !== 'outside')
       found.transposing.push(move);
-    else
+    else if (!found.leadIn)
       found.unaccounted.push({
         ...move,
         games: examplesAt(workspace, move.to).length,
@@ -50,19 +56,21 @@ export function missingMoves(
   return found;
 }
 
-/** Unaccounted moves played in example games, from positions with other replies prepared. Most common first. */
+/** Unaccounted moves played in example games, from positions with other replies prepared. Leaves out the lead-in. Most common first. */
 export function unaccountedInGames(
   workspace: Workspace,
   repertoire: Repertoire
 ): UnaccountedMove[] {
   const {graph, exampleFiles} = workspace;
+  const skipped = leadIn(graph, repertoire);
   const found = new Map<string, UnaccountedMove>();
   for (const {moves, positions} of exampleFiles.flatMap(f => f.games)) {
     moves.forEach(({uci}, ply) => {
       const from = positions[ply];
       const to = positions[ply + 1];
       const id = `${from} ${uci}`;
-      if (found.has(id) || sideToMove(from) === repertoire.side) return;
+      if (found.has(id) || skipped.has(from)) return;
+      if (sideToMove(from) === repertoire.side) return;
       if (
         coverage(graph, from, repertoire) !== 'prepared' ||
         coverage(graph, to, repertoire) !== 'outside'

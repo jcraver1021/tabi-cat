@@ -1,4 +1,5 @@
 import {buildGraph, type RepertoireGraph} from './graph/build.ts';
+import {movesInto} from './graph/queries.ts';
 import {parseExampleFile} from './import/examples.ts';
 import {parseRepertoireFile} from './import/repertoire.ts';
 import type {
@@ -179,6 +180,26 @@ export function examplesAt(
   key: PositionKey
 ): readonly ExampleMatch[] {
   return workspace.exampleIndex.get(key) ?? [];
+}
+
+/** The repertoire's comments on reaching a position, or on a game that starts there. */
+export function commentsAt(
+  {repertoireFiles, graph}: Workspace,
+  key: PositionKey,
+  repertoire: Repertoire
+): string[] {
+  const isOwn = (source: {repertoireId: string}) =>
+    source.repertoireId === repertoire.id;
+  return [
+    ...repertoireFiles
+      .filter(isOwn)
+      .flatMap(f => f.games)
+      .filter(g => g.start === key)
+      .flatMap(g => g.comments),
+    ...movesInto(graph, key, repertoire)
+      .flatMap(e => e.sources.filter(isOwn))
+      .flatMap(s => s.comments),
+  ];
 }
 
 function withRepertoireFiles(

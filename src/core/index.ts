@@ -14,12 +14,8 @@ export type {RepertoireGraph} from './graph/build.ts';
 export * from './graph/queries.ts';
 export * from './frontier.ts';
 export * from './workspace.ts';
-export type {
-  BoardMode,
-  Grade,
-  Question,
-  QuestionKind,
-  Square,
-} from './survey/types.ts';
-export {questionsFor, RULES} from './survey/questions.ts';
+export * from './notes/notes.ts';
+export {readBackup, writeBackup, type Backup} from './backup.ts';
+export type {BoardMode, Grade, Question, QuestionKind} from './survey/types.ts';
+export {activePieces, questionsFor, RULES} from './survey/questions.ts';
 export {createSurvey, grade, type SurveyItem} from './survey/survey.ts';

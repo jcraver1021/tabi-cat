@@ -1,5 +1,12 @@
 import Dexie, {type Table} from 'dexie';
-import type {ExampleInput, Repertoire, RepertoireInput} from '../core/index.ts';
+import type {
+  Backup,
+  ExampleInput,
+  Note,
+  Repertoire,
+  RepertoireInput,
+  StructurePattern,
+} from '../core/index.ts';
 
 /** Keeps the order in which rows were first added. */
 type Ordered<T> = T & {order: number};
@@ -10,12 +17,15 @@ export function openStorage(name = 'tabi-cat') {
     repertoires: Table<Ordered<Repertoire>, string>;
     repertoireFiles: Table<Ordered<RepertoireInput>, [string, string]>;
     exampleFiles: Table<Ordered<ExampleInput>, string>;
+    patterns: Table<Ordered<StructurePattern>, string>;
+    notes: Table<Ordered<Note>, string>;
   };
   db.version(1).stores({
     repertoires: 'id, order',
     repertoireFiles: '[repertoireId+fileId], repertoireId, order',
     exampleFiles: 'fileId, order',
   });
+  db.version(2).stores({patterns: 'id, order', notes: 'id, order'});
 
   const put = <T, K>(
     table: Table<Ordered<T>, K>,
@@ -29,14 +39,43 @@ export function openStorage(name = 'tabi-cat') {
       await table.put({...row, order});
     });
 
-  return {
-    load: async () => ({
-      repertoires: (await db.repertoires.orderBy('order').toArray()).map(
-        ({id, name, side}) => ({id, name, side})
-      ),
-      repertoireFiles: await db.repertoireFiles.orderBy('order').toArray(),
-      exampleFiles: await db.exampleFiles.orderBy('order').toArray(),
+  const all = async <T, K>(table: Table<Ordered<T>, K>): Promise<T[]> =>
+    (await table.orderBy('order').toArray()).map(row => {
+      const {order: _, ...rest} = row;
+      return rest as T;
+    });
+
+  const api = {
+    load: async (): Promise<Backup> => ({
+      repertoires: await all(db.repertoires),
+      repertoireFiles: await all(db.repertoireFiles),
+      exampleFiles: await all(db.exampleFiles),
+      patterns: await all(db.patterns),
+      notes: await all(db.notes),
     }),
+    /** Adds to what is saved, replacing entries with the same ID. All or nothing. */
+    restore: (backup: Backup) =>
+      db.transaction('rw', db.tables, async () => {
+        for (const r of backup.repertoires) await api.saveRepertoire(r);
+        for (const f of backup.repertoireFiles) await api.saveRepertoireFile(f);
+        for (const f of backup.exampleFiles) await api.saveExampleFile(f);
+        for (const p of backup.patterns) await api.savePattern(p);
+        for (const n of backup.notes) await api.saveNote(n);
+      }),
+    savePattern: (pattern: StructurePattern) =>
+      put(db.patterns, pattern.id, pattern),
+    /** Also removes its notes. */
+    removePattern: (id: string) =>
+      db.transaction('rw', db.patterns, db.notes, async () => {
+        await db.patterns.delete(id);
+        await db.notes
+          .filter(
+            ({target}) => target.type === 'structure' && target.patternId === id
+          )
+          .delete();
+      }),
+    saveNote: (note: Note) => put(db.notes, note.id, note),
+    removeNote: (id: string) => db.notes.delete(id),
     saveRepertoire: (repertoire: Repertoire) =>
       put(db.repertoires, repertoire.id, repertoire),
     saveRepertoireFile: ({repertoireId, fileId, pgn}: RepertoireInput) =>
@@ -56,6 +95,7 @@ export function openStorage(name = 'tabi-cat') {
       db.repertoireFiles.delete([repertoireId, fileId]),
     removeExampleFile: (fileId: string) => db.exampleFiles.delete(fileId),
   };
+  return api;
 }
 
 type Opened = ReturnType<typeof openStorage>;

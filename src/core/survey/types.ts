@@ -1,7 +1,5 @@
 import type {SquareName} from 'chessops/types';
 
-export type {SquareName as Square} from 'chessops/types';
-
 /** `hidden` shows neither pieces nor square colors. */
 export type BoardMode = 'visible' | 'uncolored' | 'hidden';
 
@@ -13,12 +11,14 @@ export type QuestionKind =
   | 'passed-pawns'
   | 'open-files'
   | 'half-open-files'
-  | 'pawn-majority';
+  | 'pawn-majority'
+  | 'active-pieces'
+  | 'plan';
 
 interface QuestionText {
   kind: QuestionKind;
   text: string;
-  /** Never empty. */
+  /** Empty only for `self`. */
   answer: readonly string[];
 }
 
@@ -26,6 +26,8 @@ export type Question = QuestionText &
   (
     | {input: 'squares'; answer: readonly SquareName[]}
     | {input: 'one' | 'many'; options: readonly string[]}
+    /** The user grades it; `evidence` may help. */
+    | {input: 'self'; evidence: readonly string[]}
   );
 
 export interface Grade {

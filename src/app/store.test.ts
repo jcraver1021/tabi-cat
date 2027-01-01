@@ -1,6 +1,15 @@
 import 'fake-indexeddb/auto';
 import {expect, it} from 'vitest';
-import {INITIAL_KEY, playUci, type Repertoire} from '../core/index.ts';
+import Dexie from 'dexie';
+import {
+  INITIAL_KEY,
+  playUci,
+  readBackup,
+  writeBackup,
+  type Note,
+  type Repertoire,
+  type StructurePattern,
+} from '../core/index.ts';
 import {openStorage} from './storage.ts';
 import {createAppStore, currentKey} from './store.ts';
 
@@ -127,4 +136,90 @@ it('takes the side from a Lichess study on the first import only', async () => {
   await app().importFiles([study], 'w');
   expect(app().switchedToBlack).toBe(false);
   expect(side()).toBe('white');
+});
+
+const PATTERN: StructurePattern = {
+  id: 'p',
+  name: 'King pawn',
+  whitePawns: ['e4'],
+  blackPawns: [],
+  absentPawns: [],
+};
+const NOTES: Note[] = [
+  {
+    id: '1',
+    target: {type: 'structure', patternId: 'p'},
+    kind: 'plan',
+    text: 'Attack',
+  },
+  {
+    id: '2',
+    target: {type: 'position', key: INITIAL_KEY},
+    kind: 'fact',
+    text: 'Start',
+  },
+];
+
+it('saves notes, and removes a structure with its notes', async () => {
+  const {app, name} = await open();
+  await app().savePattern(PATTERN);
+  for (const note of NOTES) await app().saveNote(note);
+  await app().saveNote({...NOTES[0], text: 'Attack!'});
+  let reloaded = (await open(name)).app().notebook;
+  expect(reloaded).toEqual(app().notebook);
+  expect([...reloaded.notes.values()].map(n => n.text)).toEqual([
+    'Attack!',
+    'Start',
+  ]);
+
+  await app().removePattern('p');
+  reloaded = (await open(name)).app().notebook;
+  expect([...reloaded.notes.keys()]).toEqual(['2']);
+  expect(reloaded).toEqual(app().notebook);
+});
+
+it('keeps notes when a PGN is imported again', async () => {
+  const {app} = await open();
+  await app().saveRepertoire(WHITE);
+  await app().importFiles([{fileId: 'a', pgn: '1. e4'}], 'w');
+  await app().saveNote(NOTES[1]);
+  await app().importFiles([{fileId: 'a', pgn: '1. d4'}], 'w');
+  expect(app().notebook.notes.size).toBe(1);
+});
+
+it('restores a backup on top of what is saved', async () => {
+  const source = await open();
+  await source.app().saveRepertoire(WHITE);
+  await source.app().importFiles([{fileId: 'a', pgn: '1. e4'}], 'w');
+  await source.app().savePattern(PATTERN);
+  for (const note of NOTES) await source.app().saveNote(note);
+  const {workspace, notebook} = source.app();
+  const backup = readBackup(writeBackup(workspace, notebook));
+  if (!backup.ok) throw new Error(backup.error);
+
+  const empty = await open();
+  await empty.app().restoreBackup(backup.value);
+  expect(empty.app().workspace).toEqual(workspace);
+  expect(empty.app().notebook).toEqual(notebook);
+
+  const other = await open();
+  await other.app().saveRepertoire(BLACK);
+  await other.app().saveNote({...NOTES[1], text: 'Old'});
+  await other.app().restoreBackup(backup.value);
+  expect([...other.app().workspace.repertoires.keys()]).toEqual(['b', 'w']);
+  expect(other.app().notebook.notes.get('2')!.text).toBe('Start');
+});
+
+it('opens data saved before notes existed', async () => {
+  const old = new Dexie('old');
+  old.version(1).stores({
+    repertoires: 'id, order',
+    repertoireFiles: '[repertoireId+fileId], repertoireId, order',
+    exampleFiles: 'fileId, order',
+  });
+  await old.table('repertoires').put({...WHITE, order: 1});
+  old.close();
+  const {app} = await open('old');
+  expect(app().error).toBeUndefined();
+  expect(app().workspace.repertoires.get('w')).toEqual(WHITE);
 });

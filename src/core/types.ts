@@ -2,6 +2,8 @@ import type {Annotations, GameInfo, PgnIssue} from './pgn/index.ts';
 
 export type Side = 'white' | 'black';
 
+export type {SquareName as Square} from 'chessops/types';
+
 /** Checked strings. Plain strings are rejected at compile time. */
 declare const tag: unique symbol;
 type Tagged<Name extends string> = string & {readonly [tag]: Name};
